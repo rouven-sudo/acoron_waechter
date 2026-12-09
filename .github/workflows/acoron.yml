@@ -1,0 +1,42 @@
+name: Acoron Ford Tourneo Wächter
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: acoron
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Abhängigkeiten
+        run: |
+          pip install playwright requests
+          python -m playwright install --with-deps chromium
+
+      - name: Verfügbarkeit prüfen
+        env:
+          ACORON_STATE: ${{ secrets.ACORON_STATE }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: python acoron_watch.py ci --status-file status.json
+
+      - name: Status merken
+        run: |
+          git config user.name "acoron-bot"
+          git config user.email "acoron-bot@users.noreply.github.com"
+          git add status.json
+          git diff --cached --quiet || (git commit -m "Status aktualisiert" && git push)
