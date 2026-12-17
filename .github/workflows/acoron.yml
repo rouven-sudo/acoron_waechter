@@ -32,17 +32,7 @@ jobs:
         env:
           ACORON_STATE: ${{ secrets.ACORON_STATE }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
-          ACORON_DEBUG: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
         run: python acoron_watch.py ci --status-file status.json
-
-      - name: Debug-Antwort sichern
-        if: always() && github.event_name == 'workflow_dispatch'
-        uses: actions/upload-artifact@v4
-        with:
-          name: debug-body
-          path: debug_body.txt
-          if-no-files-found: ignore
-          retention-days: 3
 
       - name: Status merken
         run: |

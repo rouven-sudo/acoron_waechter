@@ -38,8 +38,9 @@ COOKIES_FILE = STATE_DIR / "storage.json"
 
 UNAVAILABLE = re.compile(r"not\s+available|no\s+disponible|nicht\s+verf[üu]gbar|"
                          r"agotado|sold\s*out|non\s+disponible", re.I)
-BOOKABLE = re.compile(r"pay\s+at\s+office|pagar\s+en\s+oficina|book\s+now|reservar|"
-                      r"buchen|select|seleccionar", re.I)
+BOOKABLE = re.compile(r"pay\s+at\s+office|pagar\s+en\s+oficina|pay\s+now|pagar\s+ahora|"
+                      r"in\s+der\s+filiale\s+bezahlen|jetzt\s+bezahlen|payer\s+en\s+agence", re.I)
+STATUS_MARK = re.compile(UNAVAILABLE.pattern + "|" + BOOKABLE.pattern, re.I)
 SIMILAR = re.compile(r"or\s+similar|o\s+similar|oder\s+[äa]hnlich|ou\s+similaire", re.I)
 
 
@@ -57,15 +58,15 @@ def to_text(body: str) -> str:
 
 
 def car_block(body: str):
-    """Textabschnitt des Ford Tourneo (bis zum nächsten Fahrzeug)."""
+    """Text vom Fahrzeugnamen bis einschließlich seines Buchungsknopfs
+    ("Pagar en oficina" bzw. "No disponible") – jede Karte endet mit diesem Knopf."""
     text = to_text(body)
     i = text.upper().find(CAR)
     if i < 0:
         return None
-    rest = text[i:]
-    matches = list(SIMILAR.finditer(rest))
-    end = matches[1].start() if len(matches) > 1 else min(len(rest), 1500)
-    return rest[:end]
+    rest = text[i:i + 3000]
+    m = STATUS_MARK.search(rest)
+    return rest[:m.end()] if m else rest[:1500]
 
 
 def status_of(body: str):
@@ -74,7 +75,7 @@ def status_of(body: str):
         return "missing", ""
     if UNAVAILABLE.search(block):
         return "unavailable", block
-    if BOOKABLE.search(block) or "€" in block:
+    if BOOKABLE.search(block):
         return "available", block
     return "unknown", block
 
@@ -209,8 +210,6 @@ def fetch_body():
 
 def check_once():
     body = fetch_body()
-    if os.environ.get("ACORON_DEBUG"):
-        Path("debug_body.txt").write_text(body)
     st, block = status_of(body)
     log(f"Ausschnitt: {block[:300]}")
     return st, block
