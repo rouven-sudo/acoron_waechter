@@ -208,7 +208,11 @@ def fetch_body():
 
 
 def check_once():
-    st, block = status_of(fetch_body())
+    body = fetch_body()
+    if os.environ.get("ACORON_DEBUG"):
+        Path("debug_body.txt").write_text(body)
+    st, block = status_of(body)
+    log(f"Ausschnitt: {block[:300]}")
     return st, block
 
 
