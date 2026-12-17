@@ -30,7 +30,7 @@ import argparse, base64, html, json, os, platform, random, re, subprocess, sys, 
 from datetime import datetime
 from pathlib import Path
 
-CAR = "YARIS"
+CAR = "TOURNEO"
 START_URL = "https://booking.acoron.es/"
 STATE_DIR = Path(__file__).with_name("acoron_state")
 REQ_FILE = STATE_DIR / "request.json"
